@@ -22,9 +22,6 @@ pub enum Error {
     ValidatePath {
         source: std::path::StripPrefixError,
     },
-    ReadFileMetadata {
-        source: std::io::Error,
-    },
     PathLookup {
         source: std::io::Error,
         path: PathBuf,
