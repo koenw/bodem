@@ -25,7 +25,7 @@ impl DirHandler {
                 .canonicalize()
                 .context(PathLookup { path: root_debug })?,
             host: host.into(),
-            port: port,
+            port,
         })
     }
 
@@ -65,7 +65,7 @@ impl Handler for DirHandler {
             .root
             .join(path)
             .canonicalize()
-            .context(PathLookup { path: path })?;
+            .context(PathLookup { path })?;
         if !full_path.starts_with(&self.root) {
             return Err(Error::RootEscape);
         }
