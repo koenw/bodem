@@ -29,16 +29,15 @@ impl DirHandler {
         })
     }
 
-    fn list_dir<P>(&self, path: P) -> Result<String>
+    fn list_dir<P>(&self, safe_path: P) -> Result<String>
     where
         P: AsRef<std::path::Path>,
     {
-        let full_path = &self.root.join(path.as_ref());
-        let dir = full_path.read_dir().context(ReadDir {
-            path: full_path.clone(),
+        let path_ref = safe_path.as_ref();
+        let dir = path_ref.read_dir().context(ReadDir {
+            path: path_ref.to_path_buf(),
         })?;
-        let paths = dir.filter_map(|entry| entry.ok()).map(|entry| entry.path());
-
+        let paths = dir.filter_map(|e| e.ok()).map(|e| e.path());
         let mut result = String::new();
         for full_path in paths {
             let user_path = full_path.strip_prefix(&self.root).context(ValidatePath)?;
@@ -90,7 +89,7 @@ impl Handler for DirHandler {
         }
 
         if full_path.is_dir() {
-            Ok(self.list_dir(path)?.into_bytes())
+            Ok(self.list_dir(full_path)?.into_bytes())
         } else {
             let mut response: Vec<u8> = vec![];
             let mut file = File::open(&full_path).await.context(OpenFile {
