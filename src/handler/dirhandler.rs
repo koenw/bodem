@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use snafu::ResultExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tokio::fs::File;
 use tokio::prelude::*;
 
@@ -31,7 +31,7 @@ impl DirHandler {
 
     fn list_dir<P>(&self, safe_path: P) -> Result<String>
     where
-        P: AsRef<std::path::Path>,
+        P: AsRef<Path>,
     {
         let path_ref = safe_path.as_ref();
         let dir = path_ref.read_dir().context(ReadDir {
@@ -44,31 +44,11 @@ impl DirHandler {
             let file_name = user_path.file_name().unwrap_or(user_path.as_ref());
             let entry_line = format!(
                 "{}{}\t{}\t{}\t{}\r\n",
-                if full_path.is_dir() {
-                    "1"
-                } else {
-                    let mime = mime_guess::from_path(&full_path).first_or_octet_stream();
-                    let s = mime.essence_str();
-                    if s.starts_with("application") {
-                        if user_path.extension().is_some_and(|e| e == "gmi") {
-                            "0" // @TODO PR text/gemini to mime_guess crate
-                        } else {
-                            "9"
-                        }
-                    } else if s == "text/html" {
-                        "h"
-                    } else if s.starts_with("audio") {
-                        "a"
-                    } else if s.starts_with("image") {
-                        if s.ends_with("gif") { "g" } else { "I" }
-                    } else {
-                        "0"
-                    }
-                }, // The file type indicator according to the gopher spec. @TODO cover all types
+                gopher_type(&full_path), // The file type indicator according to the gopher spec.
                 file_name.to_string_lossy(), // path to the file
                 user_path.to_string_lossy(), // The 'user presentation' of the file (e.g. a name)
-                self.host,                   // hostname where the file can be retrieved
-                self.port,                   // port on the host where the file can be retrieved
+                self.host,               // hostname where the file can be retrieved
+                self.port,               // port on the host where the file can be retrieved
             );
             result.push_str(&entry_line);
         }
@@ -101,4 +81,40 @@ impl Handler for DirHandler {
             Ok(response)
         }
     }
+}
+
+fn gopher_type(path: &Path) -> &str {
+    fn mime_from_ext(path: &Path) -> String {
+        mime_guess::from_path(path)
+            .first_or_octet_stream()
+            .to_string()
+    }
+
+    if path.is_dir() {
+        return "1";
+    }
+
+    let mime = match std::fs::read(path) {
+        Ok(b) => match infer::get(&b) {
+            Some(t) => t.mime_type().to_string(),
+            None => mime_from_ext(path),
+        },
+        Err(_) => mime_from_ext(path),
+    };
+
+    if mime.starts_with("application") {
+        if path.extension().is_some_and(|ext| ext == "gmi") {
+            "0" // @TODO PR text/gemini to mime_guess crate
+        } else {
+            "9"
+        }
+    } else if mime == "text/html" {
+        "h"
+    } else if mime.starts_with("audio") {
+        "a"
+    } else if mime.starts_with("image") {
+        if mime.ends_with("gif") { "g" } else { "I" }
+    } else {
+        "0"
+    } //  @TODO cover all types
 }
