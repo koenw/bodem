@@ -96,9 +96,9 @@ impl Handler for DirHandler {
             let mut file = File::open(&full_path).await.context(OpenFile {
                 path: full_path.clone(),
             })?;
-            file.read_to_end(&mut response).await.context(ReadFile {
-                path: full_path.clone(),
-            })?;
+            file.read_to_end(&mut response)
+                .await
+                .context(ReadFile { path: full_path })?;
             Ok(response)
         }
     }
