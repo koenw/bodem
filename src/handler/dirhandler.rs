@@ -84,37 +84,56 @@ impl Handler for DirHandler {
 }
 
 fn gopher_type(path: &Path) -> &str {
-    fn mime_from_ext(path: &Path) -> String {
-        mime_guess::from_path(path)
-            .first_or_octet_stream()
-            .to_string()
-    }
+    use mime_guess::{from_path, mime::*};
 
     if path.is_dir() {
         return "1";
     }
 
-    let mime = match std::fs::read(path) {
-        Ok(b) => match infer::get(&b) {
-            Some(t) => t.mime_type().to_string(),
-            None => mime_from_ext(path),
-        },
-        Err(_) => mime_from_ext(path),
-    };
+    let mime = from_path(path).first_or_octet_stream();
+    let t = mime.type_();
 
-    if mime.starts_with("application") {
-        if path.extension().is_some_and(|ext| ext == "gmi") {
+    if t == "application" {
+        if path
+            .extension()
+            .is_some_and(|e| e == "gmi" || e == "gemtext")
+        {
             "0" // @TODO PR text/gemini to mime_guess crate
         } else {
             "9"
         }
-    } else if mime == "text/html" {
+    } else if mime == TEXT_HTML || mime == TEXT_HTML_UTF_8 {
         "h"
-    } else if mime.starts_with("audio") {
+    } else if t == AUDIO {
         "a"
-    } else if mime.starts_with("image") {
-        if mime.ends_with("gif") { "g" } else { "I" }
+    } else if t == IMAGE {
+        if mime == IMAGE_GIF { "g" } else { "I" }
     } else {
         "0"
-    } //  @TODO cover all types
+    } //  @TODO cover all types, detect by data (see infer)
+}
+
+#[test]
+fn test_gopher_type() {
+    fn t(value: &str) -> String {
+        gopher_type(&<PathBuf as std::str::FromStr>::from_str(value).unwrap()).into()
+    }
+
+    assert_eq!(t("/tmp/index.gmi"), "0");
+    assert_eq!(t("/tmp/index.gemtext"), "0");
+
+    assert_eq!(t("/tmp/index.html"), "h");
+    assert_eq!(t("/tmp/index.htm"), "h");
+
+    assert_eq!(t("/tmp/index.m4a"), "a");
+    assert_eq!(t("/tmp/index.mp3"), "a");
+    assert_eq!(t("/tmp/index.aac"), "a");
+    assert_eq!(t("/tmp/index.wav"), "a");
+    assert_eq!(t("/tmp/index.flac"), "a");
+
+    assert_eq!(t("/tmp/index.gif"), "g");
+    assert_eq!(t("/tmp/index.jpg"), "I");
+    assert_eq!(t("/tmp/index.jpeg"), "I");
+
+    assert_eq!(t("/tmp/index.zip"), "9");
 }
