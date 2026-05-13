@@ -93,7 +93,7 @@ fn gopher_type(path: &Path) -> &str {
     let mime = from_path(path).first_or_octet_stream();
     let t = mime.type_();
 
-    if t == "application" {
+    if t == APPLICATION {
         if path
             .extension()
             .is_some_and(|e| e == "gmi" || e == "gemtext")
