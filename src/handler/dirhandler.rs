@@ -119,6 +119,7 @@ fn test_gopher_type() {
         gopher_type(&<PathBuf as std::str::FromStr>::from_str(value).unwrap()).into()
     }
 
+    assert_eq!(t("/tmp/index.txt"), "0");
     assert_eq!(t("/tmp/index.gmi"), "0");
     assert_eq!(t("/tmp/index.gemtext"), "0");
 
