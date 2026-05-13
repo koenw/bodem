@@ -2,10 +2,11 @@
 name = "bodem"
 version = "0.1.0"
 authors = ["Koen Wilde <koen@chillheid.nl>"]
-edition = "2018"
+edition = "2024"
 
 [dependencies]
 tokio = { "version" = "0.2", features = ["rt-threaded", "macros", "tcp", "dns", "io-util", "fs"] }
 async-trait = "^0.1"
 snafu = "^0.6"
 structopt = { version = "0.3" }
+mime_guess = "2.0.5"
